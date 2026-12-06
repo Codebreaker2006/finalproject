@@ -98,3 +98,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Server error: ${message}` }, { status: 500 });
   }
 }
+
+const { age, targetWeight, goalWeeks } = body;
+const parsedAge = Number.isFinite(Number(age)) && Number(age) > 0 ? Math.round(Number(age)) : 25;
+const parsedWeeks = Number.isFinite(Number(goalWeeks)) && Number(goalWeeks) > 0 ? Math.round(Number(goalWeeks)) : 12;
+const parsedTargetKg =
+  Number.isFinite(Number(targetWeight)) && Number(targetWeight) > 0
+    ? weightUnit === WeightUnit.lbs
+      ? lbsToKg(Number(targetWeight))
+      : Number(targetWeight)
+    : null;

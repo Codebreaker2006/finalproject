@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <string>
+#include <vector>
 
 enum class Sex {
     male,
@@ -81,12 +82,6 @@ public:
     void setHeightUnit(HeightUnit newHeightUnit);
     void setWeightUnit(WeightUnit newWeightUnit);
 
-    // Minimal additions so a User's state can be saved and restored
-    // (e.g. to a file or database row) instead of only living in memory.
-    // Format: one comma-separated line of
-    //   sex,activityLevel,mealType,exerciseCategory,unitSystem,heightUnit,weightUnit,weight,height
-    // using each enum's underlying int value. This is the same set of
-    // fields the webapp's Profile table persists per user.
     std::string serialize() const;
     static User deserialize(const std::string& data);
 };
@@ -118,4 +113,40 @@ public:
 
 private:
     double heightInMeters;
+};
+
+struct WeightPoint {
+    int week;
+    double projectedWeight;
+};
+
+struct MealRecommendation {
+    MealType type;
+    std::string name;
+    int calories;
+    int proteinGrams;
+};
+
+struct FitnessPlan {
+    double bmr;
+    double currentTdee;
+    double recommendedDailyCalories;
+    double dailyCalorieDelta;
+    ActivityLevel currentActivity;
+    ActivityLevel recommendedActivity;
+    double extraExerciseBurnPerDay;
+    std::vector<WeightPoint> weightCurve;
+    std::vector<MealRecommendation> meals;
+};
+
+class GoalPlanner {
+public:
+    static double getActivityMultiplier(ActivityLevel level);
+    static ActivityLevel getNextActivityLevel(ActivityLevel current);
+    static std::string activityToString(ActivityLevel level);
+    static std::string mealToString(MealType meal);
+    static std::string exerciseToString(ExerciseCategory cat);
+
+    static FitnessPlan generatePlan(const User& user, int age, double targetWeight, int weeks);
+    static void printTerminalReport(const User& user, int age, double targetWeight, int weeks, const FitnessPlan& plan);
 };

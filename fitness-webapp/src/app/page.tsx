@@ -16,3 +16,8 @@ let level;
 
 
 let numbers = [];
+
+const [profile, logs] = await Promise.all([
+  prisma.profile.findUnique({ where: { id: "singleton" } }),
+  prisma.weightLog.findMany({ orderBy: { loggedAt: "asc" }, take: 90 }),
+]);

@@ -169,3 +169,162 @@ export function getIdealWeight(profile: ProfileData): IdealWeightResult {
   const idealWeightKg = calculateIdealWeightKg(profile.heightM);
   return { idealWeightKg, idealWeightLbs: kgToLbs(idealWeightKg) };
 }
+
+export interface ExtendedProfileData extends ProfileData {
+  age: number;
+  targetWeightKg: number | null;
+  goalWeeks: number;
+}
+
+export interface WeightPoint {
+  week: number;
+  projectedKg: number;
+}
+
+export interface MealRecommendation {
+  mealType: "breakfast" | "lunch" | "dinner" | "snack";
+  name: string;
+  calories: number;
+  proteinG: number;
+  note: string;
+}
+
+export interface FitnessPlan {
+  bmr: number;
+  currentTdee: number;
+  recommendedCalories: number;
+  dailyCalorieDelta: number; // negative = cut, positive = surplus
+  goalDirection: "lose" | "gain" | "maintain";
+  currentActivity: ProfileData["activityLevel"];
+  recommendedActivity: ProfileData["activityLevel"];
+  extraExerciseBurn: number;
+  activityAdvice: string;
+  weightCurve: WeightPoint[];
+  meals: MealRecommendation[];
+}
+
+const ACTIVITY_MULTIPLIER: Record<ProfileData["activityLevel"], number> = {
+  Sedentary: 1.2,
+  light: 1.375,
+  moderate: 1.55,
+  active: 1.725,      // moderate-high
+  veryactive: 1.9,
+};
+
+const NEXT_ACTIVITY: Record<ProfileData["activityLevel"], ProfileData["activityLevel"]> = {
+  Sedentary: "light",
+  light: "moderate",
+  moderate: "active", // steps moderate -> active (moderate-high)
+  active: "veryactive",
+  veryactive: "veryactive",
+};
+
+export function kgToLbs(kg: number): number {
+  return kg * 2.2046226218;
+}
+
+export function generateFitnessPlan(profile: ExtendedProfileData): FitnessPlan {
+  const heightCm = profile.heightM * 100;
+  const weightKg = profile.weightKg;
+  const age = profile.age > 0 ? profile.age : 25;
+  const weeks = profile.goalWeeks > 0 ? profile.goalWeeks : 12;
+
+  // Ideal midpoint (BMI 21.7) as fallback if user hasn't set a targetWeightKg yet
+  const idealKg = 21.7 * profile.heightM * profile.heightM;
+  const targetKg = profile.targetWeightKg && profile.targetWeightKg > 0 ? profile.targetWeightKg : idealKg;
+
+  // Mifflin-St Jeor BMR
+  const bmr =
+    10 * weightKg +
+    6.25 * heightCm -
+    5 * age +
+    (profile.sex === "male" ? 5 : -161);
+
+  const currentMult = ACTIVITY_MULTIPLIER[profile.activityLevel] ?? 1.2;
+  const currentTdee = bmr * currentMult;
+
+  const diffKg = targetKg - weightKg;
+  const goalDirection: FitnessPlan["goalDirection"] =
+    Math.abs(diffKg) < 0.25 ? "maintain" : diffKg < 0 ? "lose" : "gain";
+
+  // ~7700 kcal per kg of body weight; clamp daily delta to safe bounds
+  const rawDailyDelta = (diffKg * 7700) / (weeks * 7);
+  const safeDailyDelta = Math.max(-1000, Math.min(750, rawDailyDelta));
+
+  // Recommend stepping up exercise level when losing weight or sedentary
+  let recommendedActivity = profile.activityLevel;
+  let extraExerciseBurn = 0;
+  if (
+    (goalDirection === "lose" || profile.activityLevel === "Sedentary") &&
+    profile.activityLevel !== "veryactive"
+  ) {
+    recommendedActivity = NEXT_ACTIVITY[profile.activityLevel];
+    extraExerciseBurn = bmr * (ACTIVITY_MULTIPLIER[recommendedActivity] - currentMult);
+  }
+
+  const floorCalories = profile.sex === "male" ? 1500 : 1200;
+  const recommendedCalories = Math.round(
+    Math.max(floorCalories, currentTdee + safeDailyDelta + extraExerciseBurn)
+  );
+  const dailyCalorieDelta = Math.round(recommendedCalories - currentTdee);
+
+  const activityAdvice =
+    recommendedActivity !== profile.activityLevel
+      ? `Step up from ${profile.activityLevel} to ${recommendedActivity} (focus on ${profile.exerciseCategory}) to burn ~${Math.round(extraExerciseBurn)} extra kcal/day.`
+      : `Maintain your ${profile.activityLevel} ${profile.exerciseCategory} routine to stay on pace.`;
+
+  const weeklyKgChange = (safeDailyDelta * 7) / 7700;
+  const weightCurve: WeightPoint[] = [];
+  for (let w = 0; w <= weeks; w++) {
+    weightCurve.push({
+      week: w,
+      projectedKg: Number((weightKg + weeklyKgChange * w).toFixed(2)),
+    });
+  }
+
+  // Scale meals to daily calorie target (25% / 35% / 30% / 10%)
+  const meals: MealRecommendation[] = [
+    {
+      mealType: "breakfast",
+      name: goalDirection === "gain" ? "Protein oats with banana & peanut butter" : "Greek yogurt parfait with berries & chia",
+      calories: Math.round(recommendedCalories * 0.25),
+      proteinG: Math.round((recommendedCalories * 0.25 * 0.28) / 4),
+      note: "High-protein start to steady energy",
+    },
+    {
+      mealType: "lunch",
+      name: goalDirection === "gain" ? "Chicken, brown rice & avocado power bowl" : "Grilled chicken or tofu quinoa salad",
+      calories: Math.round(recommendedCalories * 0.35),
+      proteinG: Math.round((recommendedCalories * 0.35 * 0.32) / 4),
+      note: "Balanced complex carbs & lean protein",
+    },
+    {
+      mealType: "dinner",
+      name: goalDirection === "gain" ? "Salmon, sweet potato & sautéed greens" : "Baked salmon or lentils with roasted veggies",
+      calories: Math.round(recommendedCalories * 0.30),
+      proteinG: Math.round((recommendedCalories * 0.30 * 0.32) / 4),
+      note: "Supports recovery after " + profile.exerciseCategory,
+    },
+    {
+      mealType: "snack",
+      name: goalDirection === "gain" ? "Trail mix & whey or soy shake" : "Apple slices with almond butter",
+      calories: Math.round(recommendedCalories * 0.10),
+      proteinG: Math.round((recommendedCalories * 0.10 * 0.25) / 4),
+      note: "Keeps hunger controlled between meals",
+    },
+  ];
+
+  return {
+    bmr: Math.round(bmr),
+    currentTdee: Math.round(currentTdee),
+    recommendedCalories,
+    dailyCalorieDelta,
+    goalDirection,
+    currentActivity: profile.activityLevel,
+    recommendedActivity,
+    extraExerciseBurn: Math.round(extraExerciseBurn),
+    activityAdvice,
+    weightCurve,
+    meals,
+  };
+}

@@ -22,20 +22,28 @@ datasource db {
 model Profile {
   id                String   @id @default("singleton")
 
-  sex               String // "male" | "female"
-  activityLevel     String // "Sedentary" | "light" | "moderate" | "active" | "veryactive"
-  mealType          String // "breakfast" | "lunch" | "dinner" | "snack"
-  exerciseCategory  String // "cardio" | "strength" | "flexibility" | "sports"
-  unitSystem        String // "Metric" | "Imperial"
-  heightUnit        String // "meter" | "ftin"
-  weightUnit        String // "kg" | "lbs"
+  sex               String
+  activityLevel     String
+  mealType          String
+  exerciseCategory  String
+  unitSystem        String
+  heightUnit        String
+  weightUnit        String
 
-  // Always stored in metric base units (kg, meters) regardless of the
-  // user's preferred display unit, same convention the C++ main() used
-  // before converting for display.
   weightKg          Float
   heightM           Float
 
+  // New goal-planning fields (defaults keep existing singleton rows valid)
+  age               Int      @default(25)
+  targetWeightKg    Float?
+  goalWeeks         Int      @default(12)
+
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  weightKg  Float
+  loggedAt  DateTime @default(now())
 }
