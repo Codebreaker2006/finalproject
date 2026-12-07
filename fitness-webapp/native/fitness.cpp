@@ -1,12 +1,16 @@
 ﻿#include "fitness.h"
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 
 using namespace std;
+
+const string PROFILE_FILE = "profile_save.txt";
+const string LOG_FILE = "weight_log.csv";
 
 User::User() :
     currentSex(Sex::male),
@@ -142,7 +146,7 @@ ActivityLevel GoalPlanner::getNextActivityLevel(ActivityLevel current) {
     switch (current) {
     case ActivityLevel::Sedentary:  return ActivityLevel::light;
     case ActivityLevel::light:      return ActivityLevel::moderate;
-    case ActivityLevel::moderate:   return ActivityLevel::active; // moderate -> high
+    case ActivityLevel::moderate:   return ActivityLevel::active;
     case ActivityLevel::active:     return ActivityLevel::veryactive;
     case ActivityLevel::veryactive: return ActivityLevel::veryactive;
     }
@@ -190,14 +194,12 @@ FitnessPlan GoalPlanner::generatePlan(const User& user, int age, double targetWe
     const double targetKg = isImperial ? targetWeight * 0.45359237 : targetWeight;
     const double heightCm = isImperial ? user.getHeight() * 2.54 : user.getHeight() * 100.0;
 
-    // Mifflin-St Jeor BMR
     double bmr = (10.0 * weightKg) + (6.25 * heightCm) - (5.0 * age);
     bmr += (user.getCurrentSex() == Sex::male) ? 5.0 : -161.0;
 
     const double currentMult = getActivityMultiplier(user.getCurrentActivity());
     const double currentTdee = bmr * currentMult;
 
-    // ~7700 kcal per kg of body weight change
     const double rawDailyDelta = ((targetKg - weightKg) * 7700.0) / (weeks * 7.0);
     const double safeDailyDelta = clamp(rawDailyDelta, -1000.0, 750.0);
 
@@ -312,8 +314,78 @@ void GoalPlanner::printTerminalReport(const User& user, int age, double targetWe
     cout << "=======================================================\n";
 }
 
+void saveProfileToFile(const User& user, int age, double targetWeight, int weeks) {
+    ofstream out(PROFILE_FILE);
+    if (!out) {
+        cerr << "Warning: Could not write to " << PROFILE_FILE << "\n";
+        return;
+    }
+    out << user.serialize() << "\n";
+    out << age << ',' << targetWeight << ',' << weeks << "\n";
+    cout << "[Saved profile to " << PROFILE_FILE << "]\n";
+}
+
+bool loadProfileFromFile(User& user, int& age, double& targetWeight, int& weeks) {
+    ifstream in(PROFILE_FILE);
+    if (!in) return false;
+
+    string userLine, goalLine;
+    if (!getline(in, userLine) || !getline(in, goalLine)) return false;
+
+    user = User::deserialize(userLine);
+
+    istringstream g(goalLine);
+    string field;
+    if (!getline(g, field, ',')) return false;
+    age = stoi(field);
+    if (!getline(g, field, ',')) return false;
+    targetWeight = stod(field);
+    if (!getline(g, field, ',')) return false;
+    weeks = stoi(field);
+    return true;
+}
+
+void appendWeightLog(double weight, const string& unit) {
+    bool needsHeader = false;
+    {
+        ifstream check(LOG_FILE);
+        needsHeader = !check.good() || check.peek() == ifstream::traits_type::eof();
+    }
+    ofstream out(LOG_FILE, ios::app);
+    if (!out) return;
+    if (needsHeader) out << "entry,weight,unit\n";
+
+    int count = 0;
+    ifstream countIn(LOG_FILE);
+    string line;
+    while (getline(countIn, line)) ++count;
+    int entryNum = max(1, count);
+
+    out << entryNum << ',' << fixed << setprecision(1) << weight << ',' << unit << "\n";
+    cout << "[Logged " << weight << " " << unit << " to " << LOG_FILE << "]\n";
+}
+
+void printWeightLogHistory() {
+    ifstream in(LOG_FILE);
+    if (!in) return;
+    string line;
+    if (!getline(in, line)) return;
+
+    cout << "\n--- Saved Weigh-In History (" << LOG_FILE << ") ---\n";
+    while (getline(in, line)) {
+        istringstream ss(line);
+        string entry, w, unit;
+        if (getline(ss, entry, ',') && getline(ss, w, ',') && getline(ss, unit, ',')) {
+            cout << "  Entry #" << entry << ": " << w << " " << unit << "\n";
+        }
+    }
+}
+
 int main() {
-    cout << "1 = Run built-in sample person\n2 = Enter my own stats\nChoose mode: ";
+    cout << "1 = Run built-in sample person (and save)\n"
+        << "2 = Enter my own stats (and save)\n"
+        << "3 = Load saved profile & log new weight\n"
+        << "Choose mode: ";
     int mode = 1;
     cin >> mode;
 
@@ -322,8 +394,23 @@ int main() {
     double targetWeight = 185.0;
     int weeks = 16;
 
-    if (mode == 1) {
-        // Sample person: 28yo male, 5'10" (70 in), 210 lbs, Moderate Cardio, goal 185 lbs in 16 weeks
+    if (mode == 3) {
+        if (!loadProfileFromFile(user, age, targetWeight, weeks)) {
+            cout << "No saved profile found in " << PROFILE_FILE << ". Run mode 1 or 2 first.\n";
+            return 1;
+        }
+        string unit = (user.getCurrentUnitSystem() == UnitSystem::Imperial) ? "lbs" : "kg";
+        cout << "Loaded profile (current weight: " << user.getWeight() << " " << unit << ").\n";
+        cout << "Enter today's weight (" << unit << ", or 0 to keep current): ";
+        double newW = 0.0;
+        cin >> newW;
+        if (newW > 0.0) {
+            user.setWeight(newW);
+            saveProfileToFile(user, age, targetWeight, weeks);
+            appendWeightLog(newW, unit);
+        }
+    }
+    else if (mode == 1) {
         user.setUnitSystem(UnitSystem::Imperial);
         user.setHeightUnit(HeightUnit::ftin);
         user.setWeightUnit(WeightUnit::lbs);
@@ -333,6 +420,9 @@ int main() {
         user.setActivityLevel(ActivityLevel::moderate);
         user.setExerciseLevel(ExerciseCategory::cardio);
         user.setMealType(MealType::dinner);
+
+        saveProfileToFile(user, age, targetWeight, weeks);
+        appendWeightLog(user.getWeight(), "lbs");
     }
     else {
         int unitChoice, sexChoice, actChoice, exChoice, mealChoice;
@@ -384,9 +474,14 @@ int main() {
         cout << "Focus meal (0=Breakfast, 1=Lunch, 2=Dinner, 3=Snack): ";
         cin >> mealChoice;
         user.setMealType(static_cast<MealType>(clamp(mealChoice, 0, 3)));
+
+        string unit = (user.getCurrentUnitSystem() == UnitSystem::Imperial) ? "lbs" : "kg";
+        saveProfileToFile(user, age, targetWeight, weeks);
+        appendWeightLog(user.getWeight(), unit);
     }
 
     FitnessPlan plan = GoalPlanner::generatePlan(user, age, targetWeight, weeks);
     GoalPlanner::printTerminalReport(user, age, targetWeight, weeks, plan);
+    printWeightLogHistory();
     return 0;
 }
