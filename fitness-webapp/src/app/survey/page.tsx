@@ -15,7 +15,21 @@ import {
   EXERCISE_LABELS,
 } from "@/lib/fitness";
 
+<<<<<<< HEAD
 function Question({ n, total, label, children }: { n: number; total: number; label: string; children: React.ReactNode }) {
+=======
+function Question({
+  n,
+  total,
+  label,
+  children,
+}: {
+  n: number;
+  total: number;
+  label: string;
+  children: React.ReactNode;
+}) {
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
   return (
     <div className="py-7 border-b border-line">
       <div className="flex items-baseline justify-between mb-3">
@@ -46,7 +60,13 @@ function RadioRow<T extends string>({
           key={opt.value}
           onClick={() => onChange(opt.value)}
           className={`px-3.5 py-2 text-sm border transition-colors ${
+<<<<<<< HEAD
             value === opt.value ? "bg-glaucous text-chalk border-glaucous" : "bg-chalk text-ink border-line hover:border-glaucous/60"
+=======
+            value === opt.value
+              ? "bg-glaucous text-chalk border-glaucous"
+              : "bg-chalk text-ink border-line hover:border-glaucous/60"
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
           }`}
         >
           {opt.label}
@@ -137,7 +157,13 @@ export default function SurveyPage() {
     <div className="min-h-screen px-6 py-16">
       <div className="max-w-xl mx-auto">
         <p className="font-display text-xl tracking-tight text-ink">Set up your log</p>
+<<<<<<< HEAD
         <p className="mt-1 text-sm text-ink/60">A few questions, once. You can update these later from your dashboard.</p>
+=======
+        <p className="mt-1 text-sm text-ink/60">
+          A few questions, once. You can update these later from your dashboard.
+        </p>
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
 
         <form onSubmit={handleSubmit} className="mt-6">
           <Question n={1} total={7} label="Sex">
@@ -187,6 +213,7 @@ export default function SurveyPage() {
               />
             ) : (
               <div className="flex gap-3 max-w-xs">
+<<<<<<< HEAD
                 <input
                   type="number"
                   min="0"
@@ -203,6 +230,28 @@ export default function SurveyPage() {
                   placeholder="in"
                   className="flex-1 bg-chalk border border-line px-3 py-2 text-ink placeholder:text-ink/30 focus:outline-none focus:ring-2 focus:ring-glaucous/50 focus:border-glaucous"
                 />
+=======
+                <div className="flex-1">
+                  <input
+                    type="number"
+                    min="0"
+                    value={heightFeet}
+                    onChange={(e) => setHeightFeet(e.target.value)}
+                    placeholder="ft"
+                    className="w-full bg-chalk border border-line px-3 py-2 text-ink placeholder:text-ink/30 focus:outline-none focus:ring-2 focus:ring-glaucous/50 focus:border-glaucous"
+                  />
+                </div>
+                <div className="flex-1">
+                  <input
+                    type="number"
+                    min="0"
+                    value={heightInches}
+                    onChange={(e) => setHeightInches(e.target.value)}
+                    placeholder="in"
+                    className="w-full bg-chalk border border-line px-3 py-2 text-ink placeholder:text-ink/30 focus:outline-none focus:ring-2 focus:ring-glaucous/50 focus:border-glaucous"
+                  />
+                </div>  
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
               </div>
             )}
           </Question>

@@ -1,9 +1,13 @@
 "use client";
 
+<<<<<<< HEAD
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+=======
+import { useMemo, useState } from "react";
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
 import {
   ProfileData,
   Sex,
@@ -16,6 +20,7 @@ import {
   MEAL_LABELS,
   EXERCISE_LABELS,
 } from "@/lib/fitness";
+<<<<<<< HEAD
 import { sumMacros, roundMacros, Macros } from "@/lib/nutrition/types";
 
 type Tab = "profile" | "bmi" | "ideal" | "today";
@@ -31,6 +36,10 @@ interface LogEntry {
   carbs_g: number;
   fat_g: number;
 }
+=======
+
+type Tab = "profile" | "bmi" | "ideal";
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
 
 const BMI_SCALE: { label: string; range: string; active: (bmi: number) => boolean }[] = [
   { label: "Underweight", range: "below 18.5", active: (b) => b < 18.5 },
@@ -39,6 +48,7 @@ const BMI_SCALE: { label: string; range: string; active: (bmi: number) => boolea
   { label: "Obese", range: "30 and above", active: (b) => b >= 30 },
 ];
 
+<<<<<<< HEAD
 const QUICK_ACTIONS: { href: string; label: string }[] = [
   { href: "/log/search", label: "Search & weigh" },
   { href: "/log/barcode", label: "Scan barcode" },
@@ -54,6 +64,10 @@ export default function DashboardView({ email, profile }: { email: string; profi
   const [signingOut, setSigningOut] = useState(false);
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const [loadingLog, setLoadingLog] = useState(true);
+=======
+export default function DashboardView({ profile }: { profile: ProfileData }) {
+  const [tab, setTab] = useState<Tab>("profile");
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
 
   const isMetric = profile.unitSystem === UnitSystem.Metric;
   const bmi = useMemo(() => getBmi(profile), [profile]);
@@ -62,6 +76,7 @@ export default function DashboardView({ email, profile }: { email: string; profi
   const displayWeight = isMetric ? profile.weightKg : kgToLbs(profile.weightKg);
   const displayHeight = isMetric ? profile.heightM : metersToInches(profile.heightM);
 
+<<<<<<< HEAD
   useEffect(() => {
     fetch("/api/logs")
       .then((r) => r.json())
@@ -132,6 +147,18 @@ export default function DashboardView({ email, profile }: { email: string; profi
           {(
             [
               ["today", "Today"],
+=======
+  return (
+    <div className="min-h-screen px-6 py-10">
+      <div className="max-w-2xl mx-auto">
+        <header className="pb-6 border-b border-line">
+          <p className="font-display text-xl tracking-tight text-ink">Fitness Log</p>
+        </header>
+
+        <nav className="flex gap-1 mt-6 border-b border-line">
+          {(
+            [
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
               ["profile", "Profile"],
               ["bmi", "BMI"],
               ["ideal", "Ideal weight"],
@@ -141,7 +168,13 @@ export default function DashboardView({ email, profile }: { email: string; profi
               key={key}
               onClick={() => setTab(key)}
               className={`px-4 py-2.5 text-sm -mb-px border-b-2 transition-colors ${
+<<<<<<< HEAD
                 tab === key ? "border-glaucous text-ink font-medium" : "border-transparent text-ink/50 hover:text-ink"
+=======
+                tab === key
+                  ? "border-glaucous text-ink font-medium"
+                  : "border-transparent text-ink/50 hover:text-ink"
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
               }`}
             >
               {label}
@@ -150,6 +183,7 @@ export default function DashboardView({ email, profile }: { email: string; profi
         </nav>
 
         <div className="py-10">
+<<<<<<< HEAD
           {tab === "today" && (
             <div>
               <h2 className="font-display text-lg mb-6">Today&apos;s log</h2>
@@ -188,12 +222,21 @@ export default function DashboardView({ email, profile }: { email: string; profi
             </div>
           )}
 
+=======
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
           {tab === "profile" && (
             <div>
               <h2 className="font-display text-lg mb-6">Your stats</h2>
               <dl className="divide-y divide-line border-t border-b border-line">
                 <Row label="Sex" value={profile.sex === Sex.male ? "Male" : "Female"} />
+<<<<<<< HEAD
                 <Row label="Weight" value={`${displayWeight.toFixed(1)} ${isMetric ? "kg" : "lbs"}`} />
+=======
+                <Row
+                  label="Weight"
+                  value={`${displayWeight.toFixed(1)} ${isMetric ? "kg" : "lbs"}`}
+                />
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
                 <Row
                   label="Height"
                   value={
@@ -207,7 +250,14 @@ export default function DashboardView({ email, profile }: { email: string; profi
                 <Row label="Preferred exercise" value={EXERCISE_LABELS[profile.exerciseCategory]} />
                 <Row label="Unit system" value={isMetric ? "Metric" : "Imperial"} />
               </dl>
+<<<<<<< HEAD
               <a href="/survey" className="inline-block mt-6 text-sm text-glaucous hover:text-glaucousDark underline underline-offset-2">
+=======
+              <a
+                href="/survey"
+                className="inline-block mt-6 text-sm text-glaucous hover:text-glaucousDark underline underline-offset-2"
+              >
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
                 Update my answers
               </a>
             </div>
@@ -216,11 +266,22 @@ export default function DashboardView({ email, profile }: { email: string; profi
           {tab === "bmi" && (
             <div>
               <h2 className="font-display text-lg mb-1">Body mass index</h2>
+<<<<<<< HEAD
               <p className="text-sm text-ink/60 mb-8">Calculated from the weight and height you entered.</p>
+=======
+              <p className="text-sm text-ink/60 mb-8">
+                Calculated from the weight and height you entered.
+              </p>
+
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
               <div className="flex items-baseline gap-3">
                 <span className="readout text-6xl text-ink">{bmi.bmi.toFixed(1)}</span>
                 <span className="text-base text-glaucous font-medium">{bmi.category}</span>
               </div>
+<<<<<<< HEAD
+=======
+
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
               <div className="mt-8 border-t border-line pt-6 space-y-2">
                 {BMI_SCALE.map((row) => (
                   <div
@@ -234,8 +295,14 @@ export default function DashboardView({ email, profile }: { email: string; profi
                   </div>
                 ))}
               </div>
+<<<<<<< HEAD
               <p className="mt-6 text-xs text-ink/40 max-w-md">
                 BMI = weight ÷ height². It&apos;s a rough screening measure, not a diagnosis — it doesn&apos;t
+=======
+
+              <p className="mt-6 text-xs text-ink/40 max-w-md">
+                BMI = weight ÷ height². It's a rough screening measure, not a diagnosis — it doesn't
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
                 account for muscle mass, bone density, or body composition.
               </p>
             </div>
@@ -247,12 +314,20 @@ export default function DashboardView({ email, profile }: { email: string; profi
               <p className="text-sm text-ink/60 mb-8">
                 The midpoint of the healthy BMI range (18.5–24.9) for your height.
               </p>
+<<<<<<< HEAD
+=======
+
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
               <div className="flex items-baseline gap-3">
                 <span className="readout text-6xl text-ink">
                   {(isMetric ? ideal.idealWeightKg : ideal.idealWeightLbs).toFixed(1)}
                 </span>
                 <span className="text-base text-ink/60">{isMetric ? "kg" : "lbs"}</span>
               </div>
+<<<<<<< HEAD
+=======
+
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
               <div className="mt-8 border-t border-line pt-6 text-sm text-ink/70 space-y-1">
                 <div className="flex justify-between py-1.5">
                   <span>Your current weight</span>
@@ -271,9 +346,16 @@ export default function DashboardView({ email, profile }: { email: string; profi
                   </span>
                 </div>
               </div>
+<<<<<<< HEAD
               <p className="mt-6 text-xs text-ink/40 max-w-md">
                 This is a general estimate based on height alone. It doesn&apos;t account for frame size,
                 muscle mass, age, or individual health history.
+=======
+
+              <p className="mt-6 text-xs text-ink/40 max-w-md">
+                This is a general estimate based on height alone. It doesn&apos;t account for frame
+                size, muscle mass, age, or individual health history.
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
               </p>
             </div>
           )}
@@ -283,6 +365,7 @@ export default function DashboardView({ email, profile }: { email: string; profi
   );
 }
 
+<<<<<<< HEAD
 function sourceLabel(source: string): string {
   switch (source) {
     case "search":
@@ -307,6 +390,8 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+=======
+>>>>>>> c63983da0c058de1c0eb418df1f3c576dfab5b4d
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between py-3">
